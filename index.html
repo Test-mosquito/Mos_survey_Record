@@ -1,0 +1,2457 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+    <title>Vector-Borne Disease Survey Area Map</title>
+
+    
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+
+        body, html { margin: 0; padding: 0; height: 100%; font-family: Arial, sans-serif; overflow: hidden; }
+
+        #app-container { display: flex; height: 100vh; width: 100vw; flex-direction: row; }
+
+        #sidebar { width: 360px; padding: 15px; background: #f8f9fa; box-shadow: 2px 0 5px rgba(0,0,0,0.1); z-index: 1000; overflow-y: auto; box-sizing: border-box; }
+
+        #main-content { flex: 1; height: 100%; position: relative; }
+
+        #map { width: 100%; height: 100%; }
+
+        
+
+        #datatable-view, #hospmatrix-view {
+
+            display: none;
+
+            width: 100%;
+
+            height: 100%;
+
+            padding: 20px;
+
+            box-sizing: border-box;
+
+            background: #fff;
+
+            overflow-y: auto;
+
+        }
+
+
+
+        h2 { font-size: 18px; margin-top: 0; margin-bottom: 10px; }
+
+        h3 { font-size: 15px; margin-top: 15px; margin-bottom: 8px; }
+
+        
+
+        .mode-selector { display: flex; background: #e9ecef; border-radius: 6px; padding: 3px; margin-bottom: 12px; gap: 2px; }
+
+        .mode-btn { flex: 1; padding: 8px 1px; border: none; background: transparent; font-size: 10px; font-weight: bold; cursor: pointer; border-radius: 4px; text-align: center; }
+
+        .mode-btn.active-record { background: #28a745; color: white; }
+
+        .mode-btn.active-check { background: #17a2b8; color: white; }
+
+        .mode-btn.active-table { background: #6f42c1; color: white; }
+
+        .mode-btn.active-hospital { background: #e83e8c; color: white; }
+
+        .mode-btn.active-hospmatrix { background: #fd7e14; color: white; }
+
+
+
+        .form-group { margin-bottom: 10px; }
+
+        .form-group label { display: block; margin-bottom: 3px; font-weight: bold; font-size: 12px; }
+
+        
+
+        .required-label::after { content: " *"; color: #dc3545; font-weight: bold; }
+
+        .input-highlight { border-left: 3px solid #dc3545 !important; }
+
+        
+
+        .form-group input, .form-group select { width: 100%; padding: 6px 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
+
+        
+
+        .address-container { display: flex; gap: 5px; }
+
+        .address-container input { flex: 1; background-color: #e9ecef; }
+
+        .btn-unlock { padding: 6px 10px; font-size: 11px; background: #ffc107; border: 1px solid #d39e00; border-radius: 4px; cursor: pointer; font-weight: bold; white-space: nowrap; }
+
+
+
+        .tab-container { display: flex; margin-bottom: 8px; border-bottom: 1px solid #ccc; flex-wrap: wrap; }
+
+        .tab-btn { flex: 1; padding: 6px 2px; font-size: 10px; text-align: center; background: #e9ecef; border: none; cursor: pointer; outline: none; min-width: 23%; }
+
+        .tab-btn.active { background: #007bff; color: white; font-weight: bold; }
+
+        .tab-content { display: none; background: #fff; padding: 8px; border: 1px solid #ccc; border-top: none; margin-bottom: 10px; border-radius: 0 0 4px 4px; }
+
+        .tab-content.active { display: block; }
+
+
+
+        .region-filter-bar { display: flex; gap: 3px; margin-bottom: 12px; }
+
+        .region-btn { flex: 1; padding: 5px 2px; font-size: 10px; border: 1px solid #ccc; background: #fff; cursor: pointer; border-radius: 4px; font-weight: bold; }
+
+        .region-btn.active { background: #e83e8c; color: white; border-color: #d63384; }
+
+        .region-btn.active-matrix { background: #fd7e14; color: white; border-color: #e66a00; }
+
+
+
+        .btn-submit { width: 100%; padding: 10px; background-color: #28a745; color: white; border: none; cursor: pointer; font-size: 14px; border-radius: 4px; font-weight: bold; margin-top: 5px; }
+
+        .btn-clear-temp { width: 100%; padding: 8px; background-color: #6c757d; color: white; border: none; cursor: pointer; font-size: 12px; border-radius: 4px; margin-top: 5px; }
+
+
+
+        .case-list { margin-top: 15px; border-top: 1px solid #ccc; padding-top: 10px; }
+
+        .case-item { background: white; padding: 8px; margin-bottom: 8px; border-radius: 4px; border-left: 4px solid #007bff; font-size: 12px; display: flex; justify-content: space-between; align-items: center; }
+
+        
+
+        .hospital-card { background: white; padding: 10px; margin-bottom: 10px; border-radius: 6px; border: 1px solid #ddd; font-size: 12px; cursor: pointer; transition: 0.2s; }
+
+        .hospital-card:hover { border-color: #e83e8c; background: #fcf8fa; }
+
+        .badge { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 10px; font-weight: bold; color: white; }
+
+        .badge-success { background: #28a745; }
+
+        .badge-warning { background: #ffc107; color: #000; }
+
+        .badge-danger { background: #dc3545; }
+
+
+
+        .search-results { max-height: 100px; overflow-y: auto; font-size: 12px; margin-top: 5px; border: 1px solid #ddd; display: none; }
+
+        .search-item { padding: 6px; cursor: pointer; border-bottom: 1px solid #eee; }
+
+
+
+        .excel-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+
+        .excel-table th, .excel-table td { border: 1px solid #dee2e6; padding: 8px 12px; text-align: left; }
+
+        .excel-table th { background-color: #f8f9fa; cursor: pointer; user-select: none; }
+
+        .excel-table th:hover { background-color: #e2e6ea; }
+
+        .excel-table tr:nth-child(even) { background-color: #f9f9f9; }
+
+
+
+        .recent-survey-tag {
+
+            display: inline-block;
+
+            background: #e7f5ff;
+
+            color: #0056b3;
+
+            border: 1px solid #bce1ff;
+
+            border-radius: 3px;
+
+            padding: 2px 6px;
+
+            margin: 2px 0;
+
+            font-size: 11px;
+
+        }
+
+
+
+        @media (max-width: 768px) {
+
+            #app-container { flex-direction: column; }
+
+            #sidebar { width: 100%; height: 48vh; padding: 10px; }
+
+            #main-content { width: 100%; height: 52vh; }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+
+
+<div id="app-container">
+
+    <div id="sidebar">
+
+        <h2>Mosquito Survey System</h2>
+
+        
+
+        <div class="mode-selector">
+
+            <button class="mode-btn active-record" id="btnModeRecord" onclick="switchMode('record')">📝 Register</button>
+
+            <button class="mode-btn" id="btnModeCheck" onclick="switchMode('check')">🔍 Field Check</button>
+
+            <button class="mode-btn" id="btnModeHospital" onclick="switchMode('hospital')">🏥 Hospital Map</button>
+
+            <button class="mode-btn" id="btnModeTable" onclick="switchMode('table')">📊 Table</button>
+
+            <button class="mode-btn" id="btnModeHospMatrix" onclick="switchMode('hospmatrix')">📋 Hosp Matrix</button>
+
+        </div>
+
+
+
+        <div id="sidebarControls">
+
+            <div id="modeTip" style="font-size: 11px; color: #555; margin-bottom: 10px; background: #e7f5ff; padding: 6px; border-radius: 4px;">
+
+                <b>Register Mode:</b> Data saved to Google Sheets & permanently shown on map.
+
+            </div>
+
+
+
+            <div id="recordOnlyFields">
+
+                <div class="form-group">
+
+                    <label for="caseNo" class="required-label">Case Number:</label>
+
+                    <input type="text" id="caseNo" class="input-highlight" placeholder="e.g. DENGUE-2026-001">
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="surveyDate" class="required-label">Survey Date:</label>
+
+                    <input type="date" id="surveyDate" class="input-highlight">
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="surveyScope" class="required-label">Survey Status (Scope):</label>
+
+                    <select id="surveyScope" class="input-highlight">
+
+                        <option value="full">Completed Full Survey (100m + 250m)</option>
+
+                        <option value="partial">Partial Survey Only (100m Core Only)</option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+
+
+            <div id="locationControls">
+
+                <label style="font-size: 12px;" class="required-label"><b>Select Location Method:</b></label>
+
+                <div class="tab-container">
+
+                    <button class="tab-btn active" onclick="switchTab('address', event)">1. Address</button>
+
+                    <button class="tab-btn" onclick="switchTab('hospital', event)">2. Hospital</button>
+
+                    <button class="tab-btn" onclick="switchTab('mapClick', event)">3. Map Click</button>
+
+                    <button class="tab-btn" onclick="switchTab('latlng', event)">4. Lat / Lng</button>
+
+                </div>
+
+
+
+                <div id="tab-address" class="tab-content active">
+
+                    <div class="form-group">
+
+                        <label for="inputAddress">Search Address / Landmark:</label>
+
+                        <input type="text" id="inputAddress" class="input-highlight" placeholder="e.g. Mong Kok Police Station">
+
+                        <button type="button" onclick="searchAddress()" style="margin-top: 5px; padding: 5px; font-size: 12px; background: #17a2b8; color: white; border: none; border-radius: 3px; cursor: pointer; width: 100%;">Search Address</button>
+
+                    </div>
+
+                    <div id="searchResults" class="search-results"></div>
+
+                </div>
+
+
+
+                <div id="tab-hospital" class="tab-content">
+
+                    <div class="form-group">
+
+                        <label for="selectTeamRegion">Filter Team:</label>
+
+                        <select id="selectTeamRegion" onchange="filterHospitalsByRegion()">
+
+                            <option value="ALL">-- All Teams --</option>
+
+                            <option value="HK">HK (Hong Kong Island)</option>
+
+                            <option value="KLN">KLN (Kowloon)</option>
+
+                            <option value="NTW">NTW (New Territories West)</option>
+
+                            <option value="NTE">NTE (New Territories East)</option>
+
+                        </select>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="selectHospital" id="lblSelectHospital" class="required-label">Select Target Hospital:</label>
+
+                        <select id="selectHospital" class="input-highlight" onchange="handleHospitalSelect()">
+
+                            <option value="">-- Loading Hospitals... --</option>
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+
+
+                <div id="tab-mapClick" class="tab-content">
+
+                    <p style="margin: 0; font-size: 11px; color: #555;">Click on the map below to fine-tune center point location without changing the Full Address text above.</p>
+
+                    <div id="selectedLatLngTip" style="margin-top: 3px; font-size: 11px; color: #007bff;">Selected: None</div>
+
+                </div>
+
+
+
+                <div id="tab-latlng" class="tab-content">
+
+                    <div class="form-group">
+
+                        <label for="inputLat">Latitude:</label>
+
+                        <input type="number" step="any" id="inputLat" class="input-highlight" placeholder="22.xxxxxx" onchange="handleLatLngManualInput()">
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="inputLng">Longitude:</label>
+
+                        <input type="number" step="any" id="inputLng" class="input-highlight" placeholder="114.xxxxxx" onchange="handleLatLngManualInput()">
+
+                    </div>
+
+                </div>
+
+
+
+                <div class="form-group">
+
+                    <label for="fullAddress">Full Address (Auto-filled by Address / Hospital):</label>
+
+                    <div class="address-container">
+
+                        <input type="text" id="fullAddress" placeholder="Auto-filled by Address / Hospital search..." readonly>
+
+                        <button type="button" class="btn-unlock" id="btnUnlockAddress" onclick="toggleAddressLock()">🔒 Edit</button>
+
+                    </div>
+
+                </div>
+
+
+
+                <button class="btn-submit" id="btnSubmit" onclick="handleSubmit()">Save Case to Cloud</button>
+
+                <button class="btn-clear-temp" id="btnClearTemp" onclick="clearTempLayers()" style="display:none;">Clear Temp Check Rings</button>
+
+            </div>
+
+
+
+            <div class="case-list" id="recentCasesBlock">
+
+                <h3 style="font-size: 13px; display: flex; justify-content: space-between; align-items: center;">
+
+                    Recent Surveys <small style="font-size: 10px; color: #666;">(&lt;= 22 Days Active)</small>
+
+                </h3>
+
+                <div id="recordsContainer">Loading active cases...</div>
+
+            </div>
+
+        </div>
+
+
+
+        <div id="sidebarHospitalView" style="display: none;">
+
+            <h3>🏥 Hospital Routine Checks</h3>
+
+            <p style="font-size: 11px; color: #555; margin-bottom: 8px;">
+
+                Filter hospitals by Responsible Team:
+
+            </p>
+
+            
+
+            <div class="region-filter-bar">
+
+                <button class="region-btn active" id="btnHospitalRegionALL" onclick="filterHospitalViewRegion('ALL')">ALL</button>
+
+                <button class="region-btn" id="btnHospitalRegionHK" onclick="filterHospitalViewRegion('HK')">HK</button>
+
+                <button class="region-btn" id="btnHospitalRegionKLN" onclick="filterHospitalViewRegion('KLN')">KLN</button>
+
+                <button class="region-btn" id="btnHospitalRegionNTW" onclick="filterHospitalViewRegion('NTW')">NTW</button>
+
+                <button class="region-btn" id="btnHospitalRegionNTE" onclick="filterHospitalViewRegion('NTE')">NTE</button>
+
+            </div>
+
+
+
+            <div id="hospitalListContainer">Loading hospital analysis...</div>
+
+        </div>
+
+
+
+        <div id="sidebarTableInfo" style="display: none; font-size: 12px; color: #555;">
+
+            <p><b>📊 Data Table View Active</b></p>
+
+            <p>Only active cases (&lt;= 22 days) are displayed. Sorted by latest Survey Date by default.</p>
+
+        </div>
+
+
+
+        <div id="sidebarHospMatrixInfo" style="display: none; font-size: 12px; color: #555;">
+
+            <p><b>📋 Hospital Survey Matrix Active</b></p>
+
+            <p>Displays all hospitals' 22-day inspection status, last 3 overlapped surveys, and 100m core ring inclusion status.</p>
+
+        </div>
+
+    </div>
+
+    
+
+    <div id="main-content">
+
+        <div id="map"></div>
+
+        
+
+        <div id="datatable-view">
+
+            <h2 style="margin-bottom: 5px;">Active Survey Records Database</h2>
+
+            <table class="excel-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th onclick="sortTable('caseNo')">Case No <span id="sort-caseNo">⇅</span></th>
+
+                        <th onclick="sortTable('surveyDate')">Survey Date <span id="sort-surveyDate">▼</span></th>
+
+                        <th onclick="sortTable('district')">HK District <span id="sort-district">⇅</span></th>
+
+                        <th>Scope</th>
+
+                        <th>Address</th>
+
+                        <th>Days Remaining</th>
+
+                        <th>Action</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody id="tableBody"></tbody>
+
+            </table>
+
+        </div>
+
+
+
+        <div id="hospmatrix-view">
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 10px;">
+
+                <h2 style="margin: 0;">🏥 Hospital 22-Day Inspection Monitoring Matrix</h2>
+
+                <input type="text" id="hospSearchInput" onkeyup="renderHospMatrixTable()" placeholder="🔍 Search Hospital Name / Code..." style="padding: 6px 12px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; width: 250px;">
+
+            </div>
+
+
+
+            <div class="region-filter-bar" style="margin-bottom: 15px; max-width: 400px;">
+
+                <button class="region-btn active-matrix" id="btnMatrixRegionALL" onclick="filterHospMatrixRegion('ALL')">ALL Teams</button>
+
+                <button class="region-btn" id="btnMatrixRegionHK" onclick="filterHospMatrixRegion('HK')">HK</button>
+
+                <button class="region-btn" id="btnMatrixRegionKLN" onclick="filterHospMatrixRegion('KLN')">KLN</button>
+
+                <button class="region-btn" id="btnMatrixRegionNTW" onclick="filterHospMatrixRegion('NTW')">NTW</button>
+
+                <button class="region-btn" id="btnMatrixRegionNTE" onclick="filterHospMatrixRegion('NTE')">NTE</button>
+
+            </div>
+
+
+
+            <table class="excel-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th onclick="sortHospMatrix('team')">Team <span id="sortHM-team">⇅</span></th>
+
+                        <th onclick="sortHospMatrix('name_zh')">中文名稱 <span id="sortHM-name_zh">⇅</span></th>
+
+                        <th onclick="sortHospMatrix('name_en')">English Name <span id="sortHM-name_en">⇅</span></th>
+
+                        <th onclick="sortHospMatrix('code')">簡稱 <span id="sortHM-code">⇅</span></th>
+
+                        <th>最近 3 次重疊巡查 (Case No & Date)</th>
+
+                        <th onclick="sortHospMatrix('daysLeft')">22天免重複調查倒數 <span id="sortHM-daysLeft">▼</span></th>
+
+                        <th onclick="sortHospMatrix('isCoreCovered')">100m 核心圈涵蓋 <span id="sortHM-isCoreCovered">⇅</span></th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody id="hospMatrixTableBody"></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script src="https://unpkg.com/@turf/turf@6/turf.min.js"></script>
+
+
+
+<script>
+
+    // ⚠️ 請替換為您的 Google Apps Script Web App URL
+
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzkBwqadcQ9ffph-wG9Y8zlJ28n5BYuhQ7yUVtTt8XJhOVsmDlg-ZnDm2JxwGJNZaYqYw/exec';
+
+
+
+    const map = L.map('map').setView([22.3193, 114.1694], 13);
+
+
+
+    const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' });
+
+    const cartoDBLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '© CARTO' });
+
+    
+
+    const hkGovBase = L.tileLayer('https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/{z}/{x}/{y}.png', { maxZoom: 20, attribution: '© HKSARG Geodata Store' });
+
+    const hkGovLabel = L.tileLayer('https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/label/hk/tc/WGS84/{z}/{x}/{y}.png', { maxZoom: 20 });
+
+    const hkGovMapLayer = L.layerGroup([hkGovBase, hkGovLabel]);
+
+
+
+    osmLayer.addTo(map);
+
+    L.control.layers({ "OpenStreetMap": osmLayer, "CartoDB Voyager": cartoDBLayer, "HKGov Map": hkGovMapLayer }).addTo(map);
+
+
+
+    document.getElementById('surveyDate').valueAsDate = new Date();
+
+
+
+    let casesData = [];
+
+    let hospitalsData = [];
+
+    let currentLayers = [];
+
+    let tempCheckLayers = [];
+
+    let currentMode = 'record';
+
+    let activeTab = 'address';
+
+    let clickedPoint = null; 
+
+    let tempMarker = null;   
+
+    let isAddressUnlocked = false;
+
+    let selectedHospitalViewRegion = 'ALL';
+
+    let selectedHospMatrixRegion = 'ALL';
+
+
+
+    let currentSortColumn = 'surveyDate';
+
+    let isSortAsc = false;
+
+
+
+    let currentHospMatrixSortCol = 'daysLeft';
+
+    let isHospMatrixSortAsc = false;
+
+
+
+    const hkDistricts = [
+
+        "Central & Western", "Wan Chai", "Eastern", "Southern", "Yau Tsim Mong", "Sham Shui Po", 
+
+        "Kowloon City", "Wong Tai Sin", "Kwun Tong", "Kwai Tsing", "Tsuen Wan", "Tuen Mun", 
+
+        "Yuen Long", "North", "Tai Po", "Sha Tin", "Sai Kung", "Islands",
+
+        "中西區", "灣仔區", "東區", "南區", "油尖旺區", "深水埗區", "九龍城區", "黃大仙區", 
+
+        "觀塘區", "葵青區", "荃灣區", "屯門區", "元朗區", "北區", "大埔區", "沙田區", "西貢區", "離島區"
+
+    ];
+
+
+
+    function parsePureDate(dateStr) {
+
+        if (!dateStr) return '';
+
+        if (typeof dateStr === 'string' && dateStr.includes('T')) {
+
+            const d = new Date(dateStr);
+
+            const year = d.getFullYear();
+
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+
+            const day = String(d.getDate()).padStart(2, '0');
+
+            return `${year}-${month}-${day}`;
+
+        }
+
+        const match = String(dateStr).match(/\d{4}-\d{2}-\d{2}/);
+
+        if (match) return match[0];
+
+
+
+        const d = new Date(dateStr);
+
+        if (!isNaN(d.getTime())) {
+
+            const year = d.getFullYear();
+
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+
+            const day = String(d.getDate()).padStart(2, '0');
+
+            return `${year}-${month}-${day}`;
+
+        }
+
+        return String(dateStr);
+
+    }
+
+
+
+    function getDaysDiff(fromDateStr) {
+
+        const pureStr = parsePureDate(fromDateStr);
+
+        if (!pureStr) return 999;
+
+
+
+        const parts = pureStr.split('-');
+
+        const surveyDateUTC = Date.UTC(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+
+
+
+        const now = new Date();
+
+        const todayUTC = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+
+
+
+        return Math.floor((todayUTC - surveyDateUTC) / (1000 * 60 * 60 * 24));
+
+    }
+
+
+
+    function getDaysRemaining(fromDateStr) {
+
+        return 22 - getDaysDiff(fromDateStr);
+
+    }
+
+
+
+    function detectDistrict(address) {
+
+        if (!address) return "Unspecified";
+
+        for (let d of hkDistricts) {
+
+            if (address.toLowerCase().includes(d.toLowerCase())) return d;
+
+        }
+
+        return "Unspecified";
+
+    }
+
+
+
+    function toggleAddressLock() {
+
+        const addressInput = document.getElementById('fullAddress');
+
+        const unlockBtn = document.getElementById('btnUnlockAddress');
+
+
+
+        if (!isAddressUnlocked) {
+
+            if (confirm("Confirm Manual Edit?")) {
+
+                isAddressUnlocked = true;
+
+                addressInput.removeAttribute('readonly');
+
+                addressInput.style.backgroundColor = '#fff';
+
+                unlockBtn.innerText = '🔓 Lock';
+
+            }
+
+        } else {
+
+            isAddressUnlocked = false;
+
+            addressInput.setAttribute('readonly', 'readonly');
+
+            addressInput.style.backgroundColor = '#e9ecef';
+
+            unlockBtn.innerText = '🔒 Edit';
+
+        }
+
+    }
+
+
+
+    function switchMode(mode) {
+
+        currentMode = mode;
+
+        const btns = ['btnModeRecord', 'btnModeCheck', 'btnModeHospital', 'btnModeTable', 'btnModeHospMatrix'];
+
+        btns.forEach(id => document.getElementById(id).className = 'mode-btn');
+
+
+
+        const sidebarControls = document.getElementById('sidebarControls');
+
+        const sidebarHospitalView = document.getElementById('sidebarHospitalView');
+
+        const sidebarTableInfo = document.getElementById('sidebarTableInfo');
+
+        const sidebarHospMatrixInfo = document.getElementById('sidebarHospMatrixInfo');
+
+        
+
+        const mapView = document.getElementById('map');
+
+        const tableView = document.getElementById('datatable-view');
+
+        const hospMatrixView = document.getElementById('hospmatrix-view');
+
+        
+
+        const locationControls = document.getElementById('locationControls');
+
+        const recordOnlyFields = document.getElementById('recordOnlyFields');
+
+        const recentCasesBlock = document.getElementById('recentCasesBlock');
+
+
+
+        if (mode === 'record') {
+
+            document.getElementById('btnModeRecord').className = 'mode-btn active-record';
+
+            sidebarControls.style.display = 'block';
+
+            sidebarHospitalView.style.display = 'none';
+
+            sidebarTableInfo.style.display = 'none';
+
+            sidebarHospMatrixInfo.style.display = 'none';
+
+            mapView.style.display = 'block';
+
+            tableView.style.display = 'none';
+
+            hospMatrixView.style.display = 'none';
+
+            locationControls.style.display = 'block';
+
+            recordOnlyFields.style.display = 'block';
+
+            recentCasesBlock.style.display = 'block';
+
+            map.invalidateSize();
+
+            renderMapAndList();
+
+        } else if (mode === 'check') {
+
+            document.getElementById('btnModeCheck').className = 'mode-btn active-check';
+
+            sidebarControls.style.display = 'block';
+
+            sidebarHospitalView.style.display = 'none';
+
+            sidebarTableInfo.style.display = 'none';
+
+            sidebarHospMatrixInfo.style.display = 'none';
+
+            mapView.style.display = 'block';
+
+            tableView.style.display = 'none';
+
+            hospMatrixView.style.display = 'none';
+
+            locationControls.style.display = 'block';
+
+            recordOnlyFields.style.display = 'none';
+
+            recentCasesBlock.style.display = 'none';
+
+            map.invalidateSize();
+
+            renderMapAndList();
+
+        } else if (mode === 'hospital') {
+
+            document.getElementById('btnModeHospital').className = 'mode-btn active-hospital';
+
+            sidebarControls.style.display = 'none';
+
+            sidebarHospitalView.style.display = 'block';
+
+            sidebarTableInfo.style.display = 'none';
+
+            sidebarHospMatrixInfo.style.display = 'none';
+
+            mapView.style.display = 'block';
+
+            tableView.style.display = 'none';
+
+            hospMatrixView.style.display = 'none';
+
+            map.invalidateSize();
+
+            analyzeHospitalsCoverage();
+
+        } else if (mode === 'table') {
+
+            document.getElementById('btnModeTable').className = 'mode-btn active-table';
+
+            sidebarControls.style.display = 'none';
+
+            sidebarHospitalView.style.display = 'none';
+
+            sidebarTableInfo.style.display = 'block';
+
+            sidebarHospMatrixInfo.style.display = 'none';
+
+            mapView.style.display = 'none';
+
+            tableView.style.display = 'block';
+
+            hospMatrixView.style.display = 'none';
+
+            renderExcelTable();
+
+        } else if (mode === 'hospmatrix') {
+
+            document.getElementById('btnModeHospMatrix').className = 'mode-btn active-hospmatrix';
+
+            sidebarControls.style.display = 'none';
+
+            sidebarHospitalView.style.display = 'none';
+
+            sidebarTableInfo.style.display = 'none';
+
+            sidebarHospMatrixInfo.style.display = 'block';
+
+            mapView.style.display = 'none';
+
+            tableView.style.display = 'none';
+
+            hospMatrixView.style.display = 'block';
+
+            renderHospMatrixTable();
+
+        }
+
+    }
+
+
+
+    function switchTab(tabName, event) {
+
+        activeTab = tabName;
+
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+
+        document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+        event.target.classList.add('active');
+
+        document.getElementById(`tab-${tabName}`).classList.add('active');
+
+    }
+
+
+
+    function filterHospitalsByRegion() {
+
+        const selectedTeam = document.getElementById('selectTeamRegion').value.toUpperCase().trim();
+
+        const select = document.getElementById('selectHospital');
+
+        const lbl = document.getElementById('lblSelectHospital');
+
+        select.innerHTML = '<option value="">-- Select a Hospital --</option>';
+
+
+
+        let count = 0;
+
+        hospitalsData.forEach((h, index) => {
+
+            const hTeam = (h.team || "").toUpperCase();
+
+            const isMatch = (selectedTeam === 'ALL') || (hTeam === selectedTeam);
+
+
+
+            if (isMatch) {
+
+                count++;
+
+                const opt = document.createElement('option');
+
+                opt.value = index;
+
+                
+
+                const displayName = h.name_en || h.name_zh;
+
+                const teamTag = h.team ? `[${h.team}]` : '';
+
+                const districtTag = h.district ? `[${h.district}]` : '';
+
+                const addrDisplay = h.address_en ? ` - ${h.address_en}` : (h.address_zh ? ` - ${h.address_zh}` : '');
+
+
+
+                opt.innerText = `${teamTag}${districtTag} ${displayName}${addrDisplay}`;
+
+                select.appendChild(opt);
+
+            }
+
+        });
+
+
+
+        if (lbl) {
+
+            lbl.innerText = selectedTeam === 'ALL' 
+
+                ? 'Select Target Hospital:' 
+
+                : `Select Target Hospital (${count} found):`;
+
+        }
+
+    }
+
+
+
+    function handleHospitalSelect() {
+
+        const index = document.getElementById('selectHospital').value;
+
+        if (index === "") return;
+
+        
+
+        const hosp = hospitalsData[index];
+
+        const lat = hosp.lat;
+
+        const lng = hosp.lng;
+
+        
+
+        const hospName = hosp.name_en || hosp.name_zh;
+
+
+
+        if (isNaN(lat) || isNaN(lng)) {
+
+            alert("Hospital Latitude/Longitude coordinates error in Google Sheet!");
+
+            return;
+
+        }
+
+
+
+        clickedPoint = { lat: lat, lng: lng };
+
+        map.setView([lat, lng], 16);
+
+
+
+        if (tempMarker) map.removeLayer(tempMarker);
+
+        
+
+        const popupMsg = `<b>🏥 ${hospName} (${hosp.code || ''})</b><br>${hosp.district ? `District: ${hosp.district}<br>` : ''}${hosp.address_en || hosp.address_zh || ''}`;
+
+        tempMarker = L.marker(clickedPoint).addTo(map).bindPopup(popupMsg).openPopup();
+
+
+
+        if (!isAddressUnlocked) {
+
+            let fullAddr = hospName;
+
+            
+
+            if (hosp.address_en) {
+
+                fullAddr += `, ${hosp.address_en}`;
+
+            } else if (hosp.address_zh) {
+
+                fullAddr += `, ${hosp.address_zh}`;
+
+            }
+
+
+
+            if (hosp.district) {
+
+                fullAddr += ` (${hosp.district})`;
+
+            }
+
+
+
+            document.getElementById('fullAddress').value = fullAddr;
+
+        }
+
+
+
+        document.getElementById('inputLat').value = lat.toFixed(6);
+
+        document.getElementById('inputLng').value = lng.toFixed(6);
+
+
+
+        if (currentMode === 'check') performTemporaryCheck(lat, lng);
+
+    }
+
+
+
+    function searchAddress() {
+
+        const query = document.getElementById('inputAddress').value.trim();
+
+        if (!query) { alert("Please enter an address!"); return; }
+
+        const resultsContainer = document.getElementById('searchResults');
+
+        resultsContainer.style.display = 'block';
+
+        resultsContainer.innerHTML = 'Searching...';
+
+
+
+        fetch(`https://nominatim.openstreetmap.org/search?format=json&accept-language=en&q=${encodeURIComponent(query + ', Hong Kong')}`)
+
+            .then(res => res.json())
+
+            .then(data => {
+
+                resultsContainer.innerHTML = '';
+
+                if (data.length === 0) { resultsContainer.innerHTML = '<div class="search-item">No address found</div>'; return; }
+
+                data.forEach(item => {
+
+                    const div = document.createElement('div');
+
+                    div.className = 'search-item';
+
+                    div.innerText = item.display_name;
+
+                    div.onclick = function() {
+
+                        clickedPoint = { lat: parseFloat(item.lat), lng: parseFloat(item.lon) };
+
+                        map.setView([clickedPoint.lat, clickedPoint.lng], 16);
+
+                        if (tempMarker) map.removeLayer(tempMarker);
+
+                        tempMarker = L.marker(clickedPoint).addTo(map).bindPopup(item.display_name).openPopup();
+
+                        resultsContainer.style.display = 'none';
+
+                        document.getElementById('inputAddress').value = item.display_name;
+
+
+
+                        if (!isAddressUnlocked) {
+
+                            document.getElementById('fullAddress').value = item.display_name;
+
+                        }
+
+
+
+                        document.getElementById('inputLat').value = clickedPoint.lat.toFixed(6);
+
+                        document.getElementById('inputLng').value = clickedPoint.lng.toFixed(6);
+
+
+
+                        if (currentMode === 'check') performTemporaryCheck(clickedPoint.lat, clickedPoint.lng);
+
+                    };
+
+                    resultsContainer.appendChild(div);
+
+                });
+
+            });
+
+    }
+
+
+
+    map.on('click', function(e) {
+
+        if (activeTab === 'mapClick' && (currentMode === 'record' || currentMode === 'check')) {
+
+            clickedPoint = e.latlng;
+
+            document.getElementById('selectedLatLngTip').innerText = `Selected: ${clickedPoint.lat.toFixed(5)}, ${clickedPoint.lng.toFixed(5)}`;
+
+            if (tempMarker) map.removeLayer(tempMarker);
+
+            tempMarker = L.marker(clickedPoint).addTo(map).bindPopup("Adjusted Location").openPopup();
+
+            
+
+            document.getElementById('inputLat').value = clickedPoint.lat.toFixed(6);
+
+            document.getElementById('inputLng').value = clickedPoint.lng.toFixed(6);
+
+
+
+            if (currentMode === 'check') performTemporaryCheck(clickedPoint.lat, clickedPoint.lng);
+
+        }
+
+    });
+
+
+
+    function handleLatLngManualInput() {
+
+        const lat = parseFloat(document.getElementById('inputLat').value);
+
+        const lng = parseFloat(document.getElementById('inputLng').value);
+
+        if (!isNaN(lat) && !isNaN(lng)) {
+
+            clickedPoint = { lat: lat, lng: lng };
+
+            map.setView([lat, lng], 16);
+
+            if (tempMarker) map.removeLayer(tempMarker);
+
+            tempMarker = L.marker(clickedPoint).addTo(map).bindPopup("Manual Adjusted Lat/Lng").openPopup();
+
+            if (currentMode === 'check') performTemporaryCheck(lat, lng);
+
+        }
+
+    }
+
+
+
+    function getTargetCoordinates() {
+
+        if (activeTab === 'address' || activeTab === 'mapClick' || activeTab === 'hospital') {
+
+            if (!clickedPoint) { alert("Please select a location/hospital or click on map!"); return null; }
+
+            return clickedPoint;
+
+        } else if (activeTab === 'latlng') {
+
+            const lat = parseFloat(document.getElementById('inputLat').value);
+
+            const lng = parseFloat(document.getElementById('inputLng').value);
+
+            if (isNaN(lat) || isNaN(lng)) { alert("Enter valid Lat/Lng!"); return null; }
+
+            return { lat: lat, lng: lng };
+
+        }
+
+        return null;
+
+    }
+
+
+
+    function performTemporaryCheck(lat, lng) {
+
+        clearTempLayers();
+
+        const c100 = L.circle([lat, lng], { color: '#0056b3', fillColor: '#007bff', fillOpacity: 0.2, radius: 100, dashArray: '3, 3' }).addTo(map);
+
+        const c250 = L.circle([lat, lng], { color: '#17a2b8', fillColor: '#17a2b8', fillOpacity: 0.1, radius: 250, dashArray: '5, 5' }).addTo(map);
+
+        tempCheckLayers.push(c100, c250);
+
+    }
+
+
+
+    function clearTempLayers() {
+
+        tempCheckLayers.forEach(layer => map.removeLayer(layer));
+
+        tempCheckLayers = [];
+
+    }
+
+
+
+    function handleSubmit() {
+
+        const targetCoords = getTargetCoordinates();
+
+        if (!targetCoords) return;
+
+        if (currentMode === 'check') {
+
+            performTemporaryCheck(targetCoords.lat, targetCoords.lng);
+
+        } else {
+
+            submitCaseToCloud(targetCoords.lat, targetCoords.lng);
+
+        }
+
+    }
+
+
+
+    function submitCaseToCloud(lat, lng) {
+
+        const caseNo = document.getElementById('caseNo').value.trim();
+
+        const surveyDate = document.getElementById('surveyDate').value;
+
+        const scope = document.getElementById('surveyScope').value;
+
+        const isCompleted = scope === 'full';
+
+        const fullAddress = document.getElementById('fullAddress').value.trim() || 'N/A';
+
+
+
+        if (!caseNo || !surveyDate) { alert('Please fill in Case No and Date!'); return; }
+
+
+
+        const btnSubmit = document.getElementById('btnSubmit');
+
+        btnSubmit.disabled = true;
+
+        btnSubmit.innerText = 'Saving...';
+
+
+
+        fetch(GOOGLE_SCRIPT_URL, {
+
+            method: 'POST',
+
+            body: JSON.stringify({ case_no: caseNo, survey_date: surveyDate, full_address: fullAddress, lat: lat, lng: lng, is_completed: isCompleted })
+
+        })
+
+        .then(res => res.json())
+
+        .then(() => {
+
+            btnSubmit.disabled = false;
+
+            btnSubmit.innerText = 'Save Case to Cloud';
+
+            if (tempMarker) map.removeLayer(tempMarker);
+
+            clickedPoint = null;
+
+            document.getElementById('caseNo').value = '';
+
+            loadCasesFromCloud();
+
+        });
+
+    }
+
+
+
+    function filterHospitalViewRegion(team) {
+
+        selectedHospitalViewRegion = team;
+
+        const teams = ['ALL', 'HK', 'KLN', 'NTW', 'NTE'];
+
+        teams.forEach(t => {
+
+            const btn = document.getElementById(`btnHospitalRegion${t}`);
+
+            if (btn) btn.className = (t === team) ? 'region-btn active' : 'region-btn';
+
+        });
+
+        analyzeHospitalsCoverage();
+
+    }
+
+
+
+    function analyzeHospitalsCoverage() {
+
+        currentLayers.forEach(layer => map.removeLayer(layer));
+
+        currentLayers = [];
+
+
+
+        const container = document.getElementById('hospitalListContainer');
+
+        container.innerHTML = '';
+
+
+
+        if (hospitalsData.length === 0) {
+
+            container.innerHTML = '<small style="color:#777;">No hospital data found in Google Sheet ("Hospitals" tab).</small>';
+
+            return;
+
+        }
+
+
+
+        const activeCases = casesData.filter(item => {
+
+            const daysLeft = getDaysRemaining(item.surveyDate);
+
+            return daysLeft >= 0 && daysLeft <= 22;
+
+        });
+
+
+
+        let casePolygons = activeCases.map(c => {
+
+            const radius = c.isCompleted ? 0.25 : 0.1;
+
+            return turf.buffer(turf.point([c.lng, c.lat]), radius, { units: 'kilometers' });
+
+        });
+
+
+
+        let combinedSurveyArea = null;
+
+        if (casePolygons.length > 0) {
+
+            combinedSurveyArea = casePolygons[0];
+
+            for (let i = 1; i < casePolygons.length; i++) {
+
+                combinedSurveyArea = turf.union(combinedSurveyArea, casePolygons[i]);
+
+            }
+
+        }
+
+
+
+        let displayedCount = 0;
+
+        let drawnCaseIds = new Set();
+
+
+
+        hospitalsData.forEach(hosp => {
+
+            const hTeam = (hosp.team || "").toUpperCase();
+
+            const isMatch = (selectedHospitalViewRegion === 'ALL') || (hTeam === selectedHospitalViewRegion);
+
+
+
+            if (!isMatch) return;
+
+
+
+            const hLat = hosp.lat;
+
+            const hLng = hosp.lng;
+
+            const hospName = hosp.name_en || hosp.name_zh;
+
+
+
+            if (isNaN(hLat) || isNaN(hLng)) return;
+
+
+
+            displayedCount++;
+
+
+
+            const hospPt = turf.point([hLng, hLat]);
+
+            const hosp250Circle = turf.buffer(hospPt, 0.25, { units: 'kilometers' });
+
+            const hospAreaSize = turf.area(hosp250Circle);
+
+
+
+            let overlapRatio = 0;
+
+            let matchedCases = [];
+
+
+
+            const hCircle = L.circle([hLat, hLng], { color: '#e83e8c', fillColor: '#e83e8c', fillOpacity: 0.12, radius: 250, weight: 2, dashArray: '4,4' }).addTo(map);
+
+            const hMarker = L.marker([hLat, hLng]).addTo(map).bindPopup(`<b>🏥 ${hospName} (${hosp.code || ''})</b> ${hTeam ? `[${hTeam}]` : ''}<br>${hosp.district ? `District: ${hosp.district}<br>` : ''}${hosp.address_en || hosp.address_zh || ''}`);
+
+            currentLayers.push(hCircle, hMarker);
+
+
+
+            if (combinedSurveyArea) {
+
+                const intersection = turf.intersect(hosp250Circle, combinedSurveyArea);
+
+                if (intersection) {
+
+                    const intersectArea = turf.area(intersection);
+
+                    overlapRatio = (intersectArea / hospAreaSize) * 100;
+
+                }
+
+            }
+
+
+
+            activeCases.forEach(c => {
+
+                const dist = turf.distance(hospPt, turf.point([c.lng, c.lat]), { units: 'meters' });
+
+                if (dist <= 500) {
+
+                    const daysLeft = getDaysRemaining(c.surveyDate);
+
+                    const formattedDate = parsePureDate(c.surveyDate);
+
+                    
+
+                    matchedCases.push({
+
+                        caseNo: c.caseNo || 'N/A',
+
+                        dateStr: formattedDate,
+
+                        daysLeft: daysLeft,
+
+                        lat: c.lat,
+
+                        lng: c.lng,
+
+                        isCompleted: c.isCompleted,
+
+                        fullAddress: c.fullAddress
+
+                    });
+
+
+
+                    const caseKey = `${c.caseNo}_${c.lat}_${c.lng}`;
+
+                    if (!drawnCaseIds.has(caseKey)) {
+
+                        drawnCaseIds.add(caseKey);
+
+
+
+                        const c100 = L.circle([c.lat, c.lng], { color: '#007bff', fillColor: '#007bff', fillOpacity: 0.25, radius: 100, weight: 1 }).addTo(map);
+
+                        currentLayers.push(c100);
+
+
+
+                        if (c.isCompleted) {
+
+                            const c250 = L.circle([c.lat, c.lng], { color: '#ffc107', fillColor: '#ffc107', fillOpacity: 0.15, radius: 250, weight: 1, dashArray: '3,3' }).addTo(map);
+
+                            currentLayers.push(c250);
+
+                        }
+
+
+
+                        const daysText = daysLeft === 22 ? 'Today (22 days left)' : `${daysLeft} day(s) left`;
+
+                        const casePopup = `
+
+                            <b>Case No: ${c.caseNo}</b><br>
+
+                            <b>Address:</b> ${c.fullAddress}<br>
+
+                            <b>Date:</b> ${formattedDate}<br>
+
+                            <b>Scope:</b> ${c.isCompleted ? 'Full (100m + 250m)' : 'Partial (100m)'}<br>
+
+                            <b style="color: #007bff;">⏳ Days Remaining: ${daysText}</b>
+
+                        `;
+
+                        const cMarker = L.marker([c.lat, c.lng]).addTo(map).bindPopup(casePopup);
+
+                        currentLayers.push(cMarker);
+
+                    }
+
+                }
+
+            });
+
+
+
+            matchedCases.sort((a, b) => b.dateStr.localeCompare(a.dateStr));
+
+            
+
+            let uniqueSurveyInfo = [];
+
+            let seenKeys = new Set();
+
+            matchedCases.forEach(item => {
+
+                const uniqueKey = `${item.caseNo}_${item.dateStr}`;
+
+                if (!seenKeys.has(uniqueKey)) {
+
+                    seenKeys.add(uniqueKey);
+
+                    uniqueSurveyInfo.push(`<b>${item.caseNo}</b> | ${item.dateStr} <span style="color:#007bff; font-weight:bold;">(${item.daysLeft}d left)</span>`);
+
+                }
+
+            });
+
+
+
+            let statusBadge = '';
+
+            if (overlapRatio > 90) {
+
+                statusBadge = `<span class="badge badge-success">Completed (${overlapRatio.toFixed(1)}%)</span>`;
+
+            } else if (overlapRatio >= 80) {
+
+                statusBadge = `<span class="badge badge-warning">Partial (${overlapRatio.toFixed(1)}%)</span>`;
+
+            } else {
+
+                statusBadge = `<span class="badge badge-danger">Incomplete (${overlapRatio.toFixed(1)}%)</span>`;
+
+            }
+
+
+
+            const card = document.createElement('div');
+
+            card.className = 'hospital-card';
+
+            card.innerHTML = `
+
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+
+                    <strong>🏥 ${hospName} <small style="color:#666;">(${hosp.code || ''})</small></strong>
+
+                    ${statusBadge}
+
+                </div>
+
+                <div style="color:#555; font-size:11px; margin-bottom: 4px;">
+
+                    ${hTeam ? `<span style="background:#e9ecef; padding:1px 4px; border-radius:3px; margin-right:4px;">Team: ${hTeam}</span>` : ''}
+
+                    ${hosp.district ? `<span style="background:#e9ecef; padding:1px 4px; border-radius:3px;">${hosp.district}</span>` : ''}
+
+                    ${(hosp.address_en || hosp.address_zh) ? `<div style="color:#666; margin-top:2px;">📍 ${hosp.address_en || hosp.address_zh}</div>` : ''}
+
+                </div>
+
+                <div style="color:#555; font-size:11px; border-top:1px dashed #eee; padding-top:4px;">
+
+                    <b>Overlapped Surveys (within 22 days):</b><br>
+
+                    ${uniqueSurveyInfo.length > 0 ? uniqueSurveyInfo.join('<br>') : '<span style="color:#999;">No surveys in 22 days</span>'}<br>
+
+                    <b style="margin-top:3px; display:inline-block;">250m Coverage:</b> ${overlapRatio.toFixed(1)}%
+
+                </div>
+
+            `;
+
+
+
+            card.onclick = function() {
+
+                map.flyTo([hLat, hLng], 16);
+
+                hMarker.openPopup();
+
+            };
+
+
+
+            container.appendChild(card);
+
+        });
+
+
+
+        if (displayedCount === 0) {
+
+            container.innerHTML = `<small style="color:#777;">No hospitals found for Team "${selectedHospitalViewRegion}".</small>`;
+
+        }
+
+    }
+
+
+
+    function filterHospMatrixRegion(team) {
+
+        selectedHospMatrixRegion = team;
+
+        const teams = ['ALL', 'HK', 'KLN', 'NTW', 'NTE'];
+
+        teams.forEach(t => {
+
+            const btn = document.getElementById(`btnMatrixRegion${t}`);
+
+            if (btn) btn.className = (t === team) ? 'region-btn active-matrix' : 'region-btn';
+
+        });
+
+        renderHospMatrixTable();
+
+    }
+
+
+
+    function sortHospMatrix(col) {
+
+        if (currentHospMatrixSortCol === col) {
+
+            isHospMatrixSortAsc = !isHospMatrixSortAsc;
+
+        } else {
+
+            currentHospMatrixSortCol = col;
+
+            isHospMatrixSortAsc = true;
+
+        }
+
+        renderHospMatrixTable();
+
+    }
+
+
+
+    function renderHospMatrixTable() {
+
+        const tbody = document.getElementById('hospMatrixTableBody');
+
+        if (!tbody) return;
+
+        tbody.innerHTML = '';
+
+
+
+        if (!hospitalsData || hospitalsData.length === 0) {
+
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Loading hospital matrix...</td></tr>';
+
+            return;
+
+        }
+
+
+
+        const filterKey = (document.getElementById('hospSearchInput').value || '').toLowerCase().trim();
+
+
+
+        // 1. 篩選與計算資料
+
+        let matrixList = [];
+
+
+
+        hospitalsData.forEach(hosp => {
+
+            const hTeam = (hosp.team || "").toUpperCase().trim();
+
+            const nameZh = hosp.name_zh || '-';
+
+            const nameEn = hosp.name_en || '-';
+
+            const code = hosp.code || '-';
+
+
+
+            // Team 篩選
+
+            if (selectedHospMatrixRegion !== 'ALL' && hTeam !== selectedHospMatrixRegion) {
+
+                return;
+
+            }
+
+
+
+            // 搜尋文字篩選
+
+            if (filterKey) {
+
+                const matchStr = `${nameZh} ${nameEn} ${code} ${hTeam}`.toLowerCase();
+
+                if (!matchStr.includes(filterKey)) return;
+
+            }
+
+
+
+            const hLat = hosp.lat;
+
+            const hLng = hosp.lng;
+
+            const hospPt = (!isNaN(hLat) && !isNaN(hLng)) ? turf.point([hLng, hLat]) : null;
+
+
+
+            let matchedSurveys = [];
+
+            let isCoreCovered = false;
+
+
+
+            if (hospPt) {
+
+                casesData.forEach(c => {
+
+                    if (isNaN(c.lat) || isNaN(c.lng)) return;
+
+                    const daysLeft = getDaysRemaining(c.surveyDate);
+
+
+
+                    const casePt = turf.point([c.lng, c.lat]);
+
+                    const distMeters = turf.distance(hospPt, casePt, { units: 'meters' });
+
+                    
+
+                    const outerRadius = c.isCompleted ? 250 : 100;
+
+
+
+                    // 重疊圈計算 (涵蓋 250m 或 100m)
+
+                    if (distMeters <= outerRadius) {
+
+                        matchedSurveys.push({
+
+                            caseNo: c.caseNo,
+
+                            surveyDate: c.surveyDate,
+
+                            daysLeft: daysLeft,
+
+                            isCompleted: c.isCompleted,
+
+                            distMeters: distMeters
+
+                        });
+
+                    }
+
+
+
+                    // 100m 核心圈判定 (僅計 22 天內有效個案)
+
+                    if (daysLeft >= 0 && daysLeft <= 22 && distMeters <= 100) {
+
+                        isCoreCovered = true;
+
+                    }
+
+                });
+
+            }
+
+
+
+            // 排序重疊巡查：最新日期優先
+
+            matchedSurveys.sort((a, b) => b.surveyDate.localeCompare(a.surveyDate));
+
+
+
+            // 去重
+
+            let uniqueSurveys = [];
+
+            let seenKeys = new Set();
+
+            matchedSurveys.forEach(s => {
+
+                const key = `${s.caseNo}_${s.surveyDate}`;
+
+                if (!seenKeys.has(key)) {
+
+                    seenKeys.add(key);
+
+                    uniqueSurveys.push(s);
+
+                }
+
+            });
+
+
+
+            // 計算 22 天免重複剩餘日數 (取最新的 22 天內巡查)
+
+            const activeSurveys = uniqueSurveys.filter(s => s.daysLeft >= 0 && s.daysLeft <= 22);
+
+            let maxDaysLeft = -1; // -1 表示逾期/無涵蓋
+
+            if (activeSurveys.length > 0) {
+
+                maxDaysLeft = Math.max(...activeSurveys.map(s => s.daysLeft));
+
+            }
+
+
+
+            matrixList.push({
+
+                team: hTeam,
+
+                name_zh: nameZh,
+
+                name_en: nameEn,
+
+                code: code,
+
+                allSurveys: uniqueSurveys,
+
+                recent3Surveys: uniqueSurveys.slice(0, 3),
+
+                daysLeft: maxDaysLeft,
+
+                isCoreCovered: isCoreCovered
+
+            });
+
+        });
+
+
+
+        // 2. 排序矩陣表格
+
+        document.querySelectorAll('[id^="sortHM-"]').forEach(span => span.innerText = '⇅');
+
+        const sortSpan = document.getElementById(`sortHM-${currentHospMatrixSortCol}`);
+
+        if (sortSpan) {
+
+            sortSpan.innerText = isHospMatrixSortAsc ? '▲' : '▼';
+
+        }
+
+
+
+        matrixList.sort((a, b) => {
+
+            let valA = a[currentHospMatrixSortCol];
+
+            let valB = b[currentHospMatrixSortCol];
+
+
+
+            if (typeof valA === 'string') {
+
+                valA = valA.toLowerCase();
+
+                valB = valB.toLowerCase();
+
+            }
+
+
+
+            if (valA < valB) return isHospMatrixSortAsc ? -1 : 1;
+
+            if (valA > valB) return isHospMatrixSortAsc ? 1 : -1;
+
+            return 0;
+
+        });
+
+
+
+        // 3. 渲染 HTML 表格列
+
+        if (matrixList.length === 0) {
+
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No matching hospitals found.</td></tr>';
+
+            return;
+
+        }
+
+
+
+        matrixList.forEach(item => {
+
+            // 最近 3 次巡查 Tag
+
+            let surveyTagsHTML = '-';
+
+            if (item.recent3Surveys.length > 0) {
+
+                surveyTagsHTML = item.recent3Surveys.map(s => {
+
+                    const daysTag = s.daysLeft >= 0 && s.daysLeft <= 22 
+
+                        ? `<span style="color:#28a745; font-weight:bold;">(${s.daysLeft}d left)</span>` 
+
+                        : `<span style="color:#6c757d;">(Expired)</span>`;
+
+                    return `<div class="recent-survey-tag"><b>${s.caseNo}</b> | ${s.surveyDate} ${daysTag}</div>`;
+
+                }).join('');
+
+            }
+
+
+
+            // 免重複調查狀態 Badge
+
+            let statusBadge = '';
+
+            if (item.daysLeft >= 0) {
+
+                if (item.daysLeft <= 3) {
+
+                    statusBadge = `<span style="background:#ffc107; color:black; padding:4px 8px; border-radius:12px; font-weight:bold; font-size:11px;">⚠️ 免巡 (剩 ${item.daysLeft} 天)</span>`;
+
+                } else {
+
+                    statusBadge = `<span style="background:#28a745; color:white; padding:4px 8px; border-radius:12px; font-weight:bold; font-size:11px;">✅ 免巡 (剩 ${item.daysLeft} 天)</span>`;
+
+                }
+
+            } else {
+
+                statusBadge = `<span style="background:#dc3545; color:white; padding:4px 8px; border-radius:12px; font-weight:bold; font-size:11px;">⚠️ 需巡查 (已逾期)</span>`;
+
+            }
+
+
+
+            // 100m 核心圈 Badge
+
+            let coreBadge = item.isCoreCovered 
+
+                ? `<span style="background:#007bff; color:white; padding:3px 8px; border-radius:4px; font-weight:bold; font-size:11px;">🎯 已包含 (100m)</span>`
+
+                : `<span style="color:#888; font-size:12px;">❌ 未包含</span>`;
+
+
+
+            const tr = document.createElement('tr');
+
+            tr.innerHTML = `
+
+                <td><b>${item.team || '-'}</b></td>
+
+                <td><b>${item.name_zh}</b></td>
+
+                <td>${item.name_en}</td>
+
+                <td><code>${item.code}</code></td>
+
+                <td>${surveyTagsHTML}</td>
+
+                <td>${statusBadge}</td>
+
+                <td>${coreBadge}</td>
+
+            `;
+
+            tbody.appendChild(tr);
+
+        });
+
+    }
+
+
+
+    function loadCasesFromCloud() {
+
+        fetch(GOOGLE_SCRIPT_URL)
+
+            .then(res => res.json())
+
+            .then(data => {
+
+                casesData = data.map(item => ({
+
+                    rowIndex: item.row_id,
+
+                    caseNo: item.case_no,
+
+                    surveyDate: parsePureDate(item.survey_date),
+
+                    fullAddress: item.full_address,
+
+                    district: detectDistrict(item.full_address),
+
+                    lat: parseFloat(item.lat),
+
+                    lng: parseFloat(item.lng),
+
+                    isCompleted: item.is_completed === true || item.is_completed === 'true'
+
+                }));
+
+
+
+                sortCasesData('surveyDate', false);
+
+
+
+                renderMapAndList();
+
+                if (currentMode === 'hospital') analyzeHospitalsCoverage();
+
+                if (currentMode === 'table') renderExcelTable();
+
+                if (currentMode === 'hospmatrix') renderHospMatrixTable();
+
+            });
+
+
+
+        fetch(`${GOOGLE_SCRIPT_URL}?action=getHospitals`)
+
+            .then(res => res.json())
+
+            .then(data => {
+
+                hospitalsData = data;
+
+                filterHospitalsByRegion();
+
+                if (currentMode === 'hospital') analyzeHospitalsCoverage();
+
+                if (currentMode === 'hospmatrix') renderHospMatrixTable();
+
+            });
+
+    }
+
+
+
+    function renderMapAndList() {
+
+        if (currentMode === 'hospital' || currentMode === 'hospmatrix') return;
+
+
+
+        currentLayers.forEach(layer => map.removeLayer(layer));
+
+        currentLayers = [];
+
+
+
+        const recordsContainer = document.getElementById('recordsContainer');
+
+        recordsContainer.innerHTML = '';
+
+
+
+        const validCases = casesData
+
+            .filter(item => getDaysDiff(item.surveyDate) <= 22)
+
+            .sort((a, b) => b.surveyDate.localeCompare(a.surveyDate));
+
+
+
+        validCases.forEach((item) => {
+
+            const remainingDays = getDaysRemaining(item.surveyDate);
+
+            const daysText = remainingDays === 22 ? 'Today (22 days left)' : `${remainingDays} day(s) left`;
+
+
+
+            const circle100 = L.circle([item.lat, item.lng], { color: 'red', fillColor: '#f03', fillOpacity: 0.3, radius: 100 }).addTo(map);
+
+            currentLayers.push(circle100);
+
+
+
+            if (item.isCompleted) {
+
+                const circle250 = L.circle([item.lat, item.lng], { color: 'orange', fillColor: '#ffc107', fillOpacity: 0.15, dashArray: '5, 5', radius: 250 }).addTo(map);
+
+                currentLayers.push(circle250);
+
+            }
+
+
+
+            const popupContent = `
+
+                <b>Case No: ${item.caseNo}</b><br>
+
+                <b>Address:</b> ${item.fullAddress}<br>
+
+                <b>Date:</b> ${item.surveyDate}<br>
+
+                <b>Scope:</b> ${item.isCompleted ? 'Full (100m + 250m)' : 'Partial (100m)'}<br>
+
+                <b style="color: #007bff;">⏳ Days Remaining: ${daysText}</b>
+
+            `;
+
+
+
+            const marker = L.marker([item.lat, item.lng]).addTo(map);
+
+            marker.bindPopup(popupContent);
+
+            circle100.bindPopup(popupContent);
+
+            currentLayers.push(marker);
+
+        });
+
+
+
+        validCases.slice(0, 5).forEach((item) => {
+
+            const remainingDays = getDaysRemaining(item.surveyDate);
+
+            const div = document.createElement('div');
+
+            div.className = 'case-item';
+
+            div.innerHTML = `
+
+                <div>
+
+                    <strong>${item.caseNo}</strong> <small style="color:#007bff; font-weight:bold;">(${remainingDays}d left)</small><br>
+
+                    <small style="color:#555;">${item.fullAddress}</small><br>
+
+                    Date: ${item.surveyDate}
+
+                </div>
+
+            `;
+
+            recordsContainer.appendChild(div);
+
+        });
+
+    }
+
+
+
+    function sortTable(column) {
+
+        if (currentSortColumn === column) {
+
+            isSortAsc = !isSortAsc;
+
+        } else {
+
+            currentSortColumn = column;
+
+            isSortAsc = true;
+
+        }
+
+
+
+        sortCasesData(column, isSortAsc);
+
+        renderExcelTable();
+
+    }
+
+
+
+    function sortCasesData(column, isAsc) {
+
+        document.querySelectorAll('[id^="sort-"]').forEach(span => span.innerText = '⇅');
+
+        const sortSpan = document.getElementById(`sort-${column}`);
+
+        if (sortSpan) {
+
+            sortSpan.innerText = isAsc ? '▲' : '▼';
+
+        }
+
+
+
+        casesData.sort((a, b) => {
+
+            let valA = a[column];
+
+            let valB = b[column];
+
+
+
+            if (typeof valA === 'string') {
+
+                valA = valA.toLowerCase();
+
+                valB = valB.toLowerCase();
+
+            }
+
+
+
+            if (valA < valB) return isAsc ? -1 : 1;
+
+            if (valA > valB) return isAsc ? 1 : -1;
+
+            return 0;
+
+        });
+
+    }
+
+
+
+    function renderExcelTable() {
+
+        const tbody = document.getElementById('tableBody');
+
+        tbody.innerHTML = '';
+
+
+
+        const activeCases = casesData.filter(item => getDaysRemaining(item.surveyDate) >= 0);
+
+
+
+        if (activeCases.length === 0) {
+
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No active survey records found.</td></tr>';
+
+            return;
+
+        }
+
+
+
+        activeCases.forEach(item => {
+
+            const daysLeft = getDaysRemaining(item.surveyDate);
+
+            
+
+            let daysBadge = '';
+
+            if (daysLeft <= 3) {
+
+                daysBadge = `<span style="background:#dc3545; color:white; padding:3px 8px; border-radius:12px; font-weight:bold; font-size:11px;">⚠️ ${daysLeft} day(s) left</span>`;
+
+            } else if (daysLeft <= 7) {
+
+                daysBadge = `<span style="background:#ffc107; color:black; padding:3px 8px; border-radius:12px; font-weight:bold; font-size:11px;">⏳ ${daysLeft} day(s) left</span>`;
+
+            } else {
+
+                daysBadge = `<span style="background:#28a745; color:white; padding:3px 8px; border-radius:12px; font-weight:bold; font-size:11px;">✅ ${daysLeft} day(s) left</span>`;
+
+            }
+
+
+
+            const tr = document.createElement('tr');
+
+            tr.innerHTML = `
+
+                <td><b>${item.caseNo}</b></td>
+
+                <td>${item.surveyDate}</td>
+
+                <td>${item.district}</td>
+
+                <td>${item.isCompleted ? 'Full (250m)' : 'Partial (100m)'}</td>
+
+                <td>${item.fullAddress}</td>
+
+                <td>${daysBadge}</td>
+
+                <td><button onclick="deleteCase(${item.rowIndex}, '${item.caseNo}')" style="background:#dc3545; color:white; border:none; padding:3px 8px; border-radius:3px; cursor:pointer;">Delete</button></td>
+
+            `;
+
+            tbody.appendChild(tr);
+
+        });
+
+    }
+
+
+
+    function deleteCase(rowIndex, caseNo) {
+
+        if (!confirm(`Are you sure you want to delete case: ${caseNo}?`)) return;
+
+
+
+        fetch(`${GOOGLE_SCRIPT_URL}?action=delete&rowIndex=${rowIndex}`, { method: 'POST' })
+
+            .then(res => res.json())
+
+            .then(() => {
+
+                loadCasesFromCloud();
+
+            });
+
+    }
+
+
+
+    loadCasesFromCloud();
+
+</script>
+
+</body>
+
+</html>
